@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<guia_ai>
+  <metadata>
+    <versao>1.0</versao>
+    <ultima_atualizacao>2026-06-09</ultima_atualizacao>
+    <descricao>Base de dados do MVP Guia AI — Proteção Financeira Familiar</descricao>
+  </metadata>
+  <empresa>
+    <nome>Guia AI</nome>
+    <sede>
+      <endereco>Porto Maravilha — Rio de Janeiro, RJ</endereco>
+      <latitude>-22.896684981946635</latitude>
+      <longitude>-43.12536388625122</longitude>
+      <descricao>Hub de Inovação &amp; Proteção Financeira Sênior</descricao>
+    </sede>
+  </empresa>
+  <usuario>
+    <nome>Familiar Responsável</nome>
+    <perfil>filho</perfil>
+    <familiar_monitorado>Maria Silva (78 anos)</familiar_monitorado>
+  </usuario>
+  <lancamentos>
+    <lancamento id="1749000001001">
+      <descricao>Aposentadoria INSS recebida</descricao>
+      <valor>2800.00</valor>
+      <data>2026-06-05</data>
+      <categoria>Aposentadoria / Pensão</categoria>
+    </lancamento>
+    <lancamento id="1749000001002">
+      <descricao>Pix para número desconhecido — alerta IA</descricao>
+      <valor>-450.00</valor>
+      <data>2026-06-07</data>
+      <categoria>Pix Suspeito</categoria>
+    </lancamento>
+    <lancamento id="1749000001003">
+      <descricao>Supermercado Extra — gasto regular</descricao>
+      <valor>-187.50</valor>
+      <data>2026-06-08</data>
+      <categoria>Gasto Regular</categoria>
+    </lancamento>
+  </lancamentos>
+</guia_ai>

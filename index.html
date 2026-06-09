@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Guia AI — MVP</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<style>
+:root {
+  --verde: #0F4C35; --verde2: #1A6B4A; --verde3: #25A070; --verde-bg: #E8F5EF;
+  --vermelho: #C0392B; --verm-bg: #FDECEA; --amber: #B45309; --amber-bg: #FEF3DC;
+  --bg: #F2F0EB; --surface: #FAFAF8; --white: #FFFFFF;
+  --ink: #1C1A17; --ink2: #6B6560; --ink3: #B0AAA4;
+  --border: rgba(28,26,23,0.08); --border2: rgba(28,26,23,0.15);
+  --shadow-sm: 0 1px 3px rgba(28,26,23,0.08);
+  --shadow: 0 4px 16px rgba(28,26,23,0.10);
+  --r: 16px; --r-sm: 10px;
+  --mono: 'DM Mono', monospace; --sans: 'DM Sans', sans-serif;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: var(--sans); background: var(--bg); color: var(--ink);
+  min-height: 100vh; display: flex; justify-content: center;
+}
+.shell {
+  width: 100%; max-width: 420px; min-height: 100vh;
+  background: var(--bg); display: flex; flex-direction: column; position: relative;
+}
+.header {
+  background: var(--verde); padding: 20px 20px 36px; position: relative; overflow: hidden;
+}
+.header::after {
+  content: ''; position: absolute; bottom: -30px; left: -10px; right: -10px;
+  height: 60px; background: var(--bg); border-radius: 50% 50% 0 0 / 60px 60px 0 0;
+}
+.header-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; position: relative; z-index: 1; }
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand-icon {
+  width: 38px; height: 38px; background: rgba(255,255,255,0.12);
+  border-radius: 11px; display: flex; align-items: center; justify-content: center; font-size: 18px;
+}
+.brand-name { font-size: 19px; font-weight: 600; color: #fff; letter-spacing: -0.4px; }
+.brand-tag { font-size: 10px; color: rgba(255,255,255,0.5); font-family: var(--mono); }
+.header-pill {
+  background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2);
+  border-radius: 20px; padding: 5px 12px; font-size: 11px; font-family: var(--mono); color: rgba(255,255,255,0.8);
+}
+.header-greeting { color: rgba(255,255,255,0.6); font-size: 13px; margin-bottom: 4px; position: relative; z-index: 1; }
+.header-name { color: #fff; font-size: 20px; font-weight: 600; position: relative; z-index: 1; }
+
+/* Navegação por abas */
+.nav-tabs {
+  display: flex; gap: 6px; padding: 0 16px; margin-top: -4px;
+  position: relative; z-index: 2;
+}
+.nav-tab {
+  flex: 1; padding: 10px 6px; border: 1px solid var(--border2);
+  border-radius: var(--r-sm); background: var(--white); font-size: 11px;
+  font-family: var(--mono); color: var(--ink2); cursor: pointer; text-align: center;
+  transition: all 0.2s; box-shadow: var(--shadow-sm);
+}
+.nav-tab.active { background: var(--verde); color: #fff; border-color: var(--verde); }
+.nav-tab:hover:not(.active) { border-color: var(--verde3); color: var(--verde2); }
+
+/* Painéis */
+.painel { display: none; flex: 1; flex-direction: column; }
+.painel.active { display: flex; }
+
+.cards {
+  padding: 14px 16px 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+}
+.card {
+  background: var(--white); border: 1px solid var(--border); border-radius: var(--r);
+  padding: 16px; box-shadow: var(--shadow-sm);
+}
+.card-full { grid-column: 1 / -1; }
+.card-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.card-label { font-size: 10px; font-family: var(--mono); color: var(--ink3); letter-spacing: 0.8px; text-transform: uppercase; }
+.card-badge { font-size: 10px; font-family: var(--mono); padding: 2px 8px; border-radius: 20px; }
+.badge-green { background: var(--verde-bg); color: var(--verde2); }
+.badge-red { background: var(--verm-bg); color: var(--vermelho); }
+.card-value { font-size: 24px; font-weight: 600; letter-spacing: -0.5px; }
+.card-sub { font-size: 11px; color: var(--ink3); margin-top: 4px; font-family: var(--mono); }
+.color-green { color: var(--verde2); } .color-red { color: var(--vermelho); } .color-ink { color: var(--ink); }
+.saldo-inner { display: flex; align-items: center; gap: 14px; }
+.saldo-icon { width: 48px; height: 48px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0; }
+.saldo-value { font-size: 28px; font-weight: 600; letter-spacing: -0.8px; }
+.saldo-label { font-size: 11px; color: var(--ink3); font-family: var(--mono); margin-top: 2px; }
+
+.alerta {
+  margin: 14px 16px 0; background: var(--amber-bg); border: 1px solid rgba(180,83,9,0.2);
+  border-radius: var(--r-sm); padding: 11px 14px; display: flex; gap: 9px;
+  font-size: 12px; color: var(--amber); font-family: var(--mono); line-height: 1.55;
+}
+.xml-badge {
+  margin: 10px 16px 0; background: var(--verde-bg); border: 1px solid rgba(15,76,53,0.15);
+  border-radius: var(--r-sm); padding: 8px 12px; font-size: 11px; font-family: var(--mono);
+  color: var(--verde2); display: flex; align-items: center; gap: 8px;
+}
+
+.section { padding: 18px 16px 0; }
+.section-head {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--border);
+}
+.section-title { font-size: 11px; font-weight: 500; font-family: var(--mono); color: var(--ink2); letter-spacing: 0.6px; text-transform: uppercase; }
+.section-count { font-size: 11px; font-family: var(--mono); background: var(--bg); color: var(--ink3); padding: 2px 9px; border-radius: 20px; border: 1px solid var(--border2); }
+
+.form-group { margin-bottom: 11px; }
+.form-group label { display: block; font-size: 11px; font-family: var(--mono); color: var(--ink2); margin-bottom: 5px; }
+.form-group input, .form-group select {
+  width: 100%; padding: 11px 13px; border: 1px solid var(--border2); border-radius: var(--r-sm);
+  background: var(--white); font-family: var(--mono); font-size: 13px; color: var(--ink); outline: none;
+}
+.form-group input:focus, .form-group select:focus { border-color: var(--verde3); box-shadow: 0 0 0 3px rgba(37,160,112,0.12); }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+.btn-primary {
+  width: 100%; background: var(--verde); color: #fff; border: none; border-radius: var(--r-sm);
+  padding: 14px; font-size: 14px; font-weight: 600; cursor: pointer; margin-top: 4px;
+}
+.btn-primary:hover { background: var(--verde2); }
+.btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+.btn-export {
+  background: transparent; color: var(--verde2); border: 1.5px solid rgba(15,76,53,0.25);
+  border-radius: var(--r-sm); padding: 12px; font-size: 11px; font-family: var(--mono); cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+}
+.btn-export:hover { background: var(--verde-bg); }
+input[type="file"] { display: none; }
+
+.lista { display: flex; flex-direction: column; gap: 8px; padding-bottom: 90px; }
+.item {
+  background: var(--white); border: 1px solid var(--border); border-radius: var(--r-sm);
+  padding: 12px 13px; display: flex; align-items: center; gap: 11px; box-shadow: var(--shadow-sm);
+  animation: slideIn 0.25s ease;
+}
+@keyframes slideIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
+.item-icon { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 15px; flex-shrink: 0; }
+.item-body { flex: 1; min-width: 0; }
+.item-desc { font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.item-meta { font-size: 10px; font-family: var(--mono); color: var(--ink3); margin-top: 2px; }
+.item-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.item-value { font-size: 14px; font-weight: 600; font-family: var(--mono); }
+.btn-del {
+  width: 26px; height: 26px; background: none; border: 1px solid var(--border2);
+  border-radius: 7px; color: var(--ink3); font-size: 13px; cursor: pointer;
+}
+.btn-del:hover { color: var(--vermelho); background: var(--verm-bg); }
+.empty {
+  text-align: center; padding: 32px 20px; color: var(--ink3); font-size: 12px;
+  font-family: var(--mono); border: 1.5px dashed var(--border2); border-radius: var(--r); background: var(--white);
+}
+
+/* Mapa */
+.mapa-container { padding: 14px 16px 90px; flex: 1; }
+#mapa-inline { width: 100%; height: 320px; border-radius: var(--r); border: 1px solid var(--border2); z-index: 1; }
+.mapa-info {
+  background: var(--white); border: 1px solid var(--border); border-radius: var(--r-sm);
+  padding: 14px; margin-top: 12px; font-size: 13px; line-height: 1.6;
+}
+.mapa-info h3 { font-size: 14px; color: var(--verde); margin-bottom: 6px; }
+
+/* Chatbot */
+.chat-fab {
+  position: fixed; bottom: 24px; right: calc(50% - 190px); z-index: 1000;
+  width: 56px; height: 56px; border-radius: 50%; background: var(--verde);
+  color: #fff; border: none; font-size: 24px; cursor: pointer;
+  box-shadow: 0 4px 20px rgba(15,76,53,0.35); transition: transform 0.2s;
+}
+.chat-fab:hover { transform: scale(1.05); }
+.chat-panel {
+  display: none; position: fixed; bottom: 90px; right: calc(50% - 190px); z-index: 1001;
+  width: 340px; max-width: calc(100vw - 32px); height: 420px;
+  background: var(--white); border-radius: var(--r); box-shadow: var(--shadow);
+  border: 1px solid var(--border); flex-direction: column; overflow: hidden;
+}
+.chat-panel.open { display: flex; }
+.chat-header {
+  background: var(--verde); color: #fff; padding: 14px 16px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.chat-header h3 { font-size: 14px; font-weight: 600; }
+.chat-close { background: none; border: none; color: rgba(255,255,255,0.7); font-size: 20px; cursor: pointer; }
+.chat-messages { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.chat-msg { max-width: 85%; padding: 10px 13px; border-radius: 14px; font-size: 13px; line-height: 1.5; white-space: pre-wrap; }
+.chat-msg.bot { background: var(--verde-bg); color: var(--ink); align-self: flex-start; border-bottom-left-radius: 4px; }
+.chat-msg.user { background: var(--verde); color: #fff; align-self: flex-end; border-bottom-right-radius: 4px; }
+.chat-input-row { display: flex; gap: 8px; padding: 12px; border-top: 1px solid var(--border); }
+.chat-input-row input {
+  flex: 1; padding: 10px 12px; border: 1px solid var(--border2); border-radius: var(--r-sm);
+  font-family: var(--sans); font-size: 13px; outline: none;
+}
+.chat-input-row button {
+  background: var(--verde); color: #fff; border: none; border-radius: var(--r-sm);
+  padding: 10px 14px; cursor: pointer; font-size: 13px;
+}
+
+@media (min-width: 600px) {
+  body { background: #E8E6E0; padding: 32px 0; }
+  .shell { min-height: auto; border-radius: 36px; overflow: hidden; box-shadow: 0 24px 64px rgba(28,26,23,0.18); }
+  .chat-fab { right: calc(50% - 190px); }
+  .chat-panel { right: calc(50% - 190px); }
+}
+@media (max-width: 420px) {
+  .chat-fab { right: 20px; }
+  .chat-panel { right: 16px; left: 16px; width: auto; }
+}
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <header class="header">
+    <div class="header-top">
+      <div class="brand">
+        <div class="brand-icon">🛡️</div>
+        <div>
+          <div class="brand-name">Guia AI</div>
+          <div class="brand-tag">proteção financeira · MVP</div>
+        </div>
+      </div>
+      <div class="header-pill">● monitorando</div>
+    </div>
+    <div class="header-greeting">Bem-vindo(a),</div>
+    <div class="header-name" id="nome-usuario">Familiar Responsável</div>
+  </header>
+
+  <nav class="nav-tabs">
+    <button class="nav-tab active" data-painel="dashboard">📊 Painel</button>
+    <button class="nav-tab" data-painel="mapa">🗺️ Sede</button>
+    <button class="nav-tab" data-painel="chat">💬 Suporte</button>
+  </nav>
+
+  <!-- PAINEL DASHBOARD -->
+  <div class="painel active" id="painel-dashboard">
+    <div class="cards">
+      <div class="card">
+        <div class="card-top"><div class="card-label">Entradas</div><div class="card-badge badge-green">mês</div></div>
+        <div class="card-value color-green" id="total-receitas">R$ 0</div>
+        <div class="card-sub" id="count-receitas">0 lançamentos</div>
+      </div>
+      <div class="card">
+        <div class="card-top"><div class="card-label">Saídas</div><div class="card-badge badge-red">mês</div></div>
+        <div class="card-value color-red" id="total-despesas">R$ 0</div>
+        <div class="card-sub" id="count-despesas">0 suspeitas</div>
+      </div>
+      <div class="card card-full">
+        <div class="card-label" style="margin-bottom:12px;">Saldo protegido</div>
+        <div class="saldo-inner">
+          <div class="saldo-icon" id="saldo-icon" style="background:var(--verde-bg);">🛡️</div>
+          <div>
+            <div class="saldo-value color-green" id="saldo">R$ 0,00</div>
+            <div class="saldo-label">resultado líquido do período</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="xml-badge">📄 Armazenamento em <strong>XML</strong> — <span id="xml-status">carregando...</span></div>
+
+    <div class="alerta">
+      <span>⚠️</span>
+      <span>Dados persistidos em formato XML. Exporte ou importe arquivos <strong>.xml</strong> para backup e sincronização.</span>
+    </div>
+
+    <div class="section">
+      <div class="section-head"><div class="section-title">Novo lançamento</div></div>
+      <div class="form-group">
+        <label>Descrição da movimentação</label>
+        <input type="text" id="descricao" placeholder="Ex: Pix para número desconhecido"/>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Valor (R$) — use − para saídas</label>
+          <input type="number" id="valor" placeholder="-350 ou 1800" step="0.01"/>
+        </div>
+        <div class="form-group">
+          <label>Data</label>
+          <input type="date" id="data"/>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Categoria</label>
+        <select id="categoria">
+          <option value="Golpe / Fraude">🚨 Golpe / Fraude detectada</option>
+          <option value="Pix Suspeito">📱 Pix para desconhecido</option>
+          <option value="Compra Online Suspeita">🛒 Compra online suspeita</option>
+          <option value="Saque Incomum">🏧 Saque em valor incomum</option>
+          <option value="Telefonema Golpe">📞 Golpe por telefone / WhatsApp</option>
+          <option value="Aposentadoria / Pensão">✅ Aposentadoria / Pensão recebida</option>
+          <option value="Gasto Regular">🏠 Gasto regular do dia a dia</option>
+          <option value="Outros">📋 Outros</option>
+        </select>
+      </div>
+      <button class="btn-primary" onclick="adicionarLancamento()">+ Registrar movimentação</button>
+      <div class="btn-row">
+        <button class="btn-export" onclick="exportarXML()">⬇ Exportar .XML</button>
+        <button class="btn-export" onclick="document.getElementById('input-xml').click()">⬆ Importar .XML</button>
+        <input type="file" id="input-xml" accept=".xml" onchange="importarXML(event)"/>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-head">
+        <div class="section-title">Histórico</div>
+        <div class="section-count" id="count-total">0 registros</div>
+      </div>
+      <div class="lista" id="lista"></div>
+    </div>
+  </div>
+
+  <!-- PAINEL MAPA -->
+  <div class="painel" id="painel-mapa">
+    <div class="mapa-container">
+      <div class="section-head" style="margin-bottom:12px;">
+        <div class="section-title">Sede Estratégica</div>
+      </div>
+      <div id="mapa-inline"></div>
+      <div class="mapa-info">
+        <h3>🛡️ Guia AI — Hub de Inovação</h3>
+        <p><strong>Endereço:</strong> Porto Maravilha, Rio de Janeiro — RJ</p>
+        <p><strong>Coordenadas:</strong> -22.8967, -43.1254</p>
+        <p style="margin-top:8px;font-size:12px;color:var(--ink2);">
+          Mapa gerado com base no notebook Folium (Aula — Mapa Customizado).
+          Polo tecnológico escolhido para proximidade com o ecossistema fintech carioca.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAINEL CHAT -->
+  <div class="painel" id="painel-chat">
+    <div class="section" style="padding-bottom:90px;">
+      <div class="section-head"><div class="section-title">Assistente Virtual</div></div>
+      <div class="mapa-info" style="margin-bottom:14px;">
+        <p>Assistente treinado com 30+ temas: golpes (Pix, WhatsApp, consignado), Open Finance, LGPD, alertas da IA, planos, cadastro e mais.</p>
+      </div>
+      <div id="chat-embed" style="background:var(--white);border:1px solid var(--border);border-radius:var(--r);height:400px;display:flex;flex-direction:column;overflow:hidden;">
+        <div class="chat-header"><h3>🤖 Guia AI — Assistente</h3></div>
+        <div class="chat-messages" id="chat-messages-embed"></div>
+        <div class="chat-input-row">
+          <input type="text" id="chat-input-embed" placeholder="Digite sua dúvida..." onkeydown="if(event.key==='Enter')enviarChatEmbed()"/>
+          <button onclick="enviarChatEmbed()">Enviar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Chat flutuante (todas as telas) -->
+<button class="chat-fab" id="chat-fab" onclick="toggleChat()" title="Abrir assistente">💬</button>
+<div class="chat-panel" id="chat-panel">
+  <div class="chat-header">
+    <h3>🤖 Guia AI — Assistente</h3>
+    <button class="chat-close" onclick="toggleChat()">✕</button>
+  </div>
+  <div class="chat-messages" id="chat-messages"></div>
+  <div class="chat-input-row">
+    <input type="text" id="chat-input" placeholder="Digite sua dúvida..." onkeydown="if(event.key==='Enter')enviarChat()"/>
+    <button onclick="enviarChat()">Enviar</button>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+
+/* ============================================================
+   NAVEGAÇÃO ENTRE ABAS
+============================================================ */
+document.querySelectorAll('.nav-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.painel').forEach(p => p.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('painel-' + tab.dataset.painel).classList.add('active');
+    if (tab.dataset.painel === 'mapa') setTimeout(inicializarMapa, 100);
+  });
+});
+
+/* ============================================================
+   XML — ARMAZENAMENTO DE DADOS (requisito do professor)
+============================================================ */
+const XML_KEY = 'guia_ai_xml_db';
+const XML_DEFAULT_URL = 'dados_guia_ai.xml';
+
+function escXml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function parseXML(xmlStr) {
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(xmlStr, 'application/xml');
+  if (doc.querySelector('parsererror')) throw new Error('XML inválido');
+
+  const nome = doc.querySelector('usuario > nome')?.textContent || 'Familiar Responsável';
+  const lancamentos = [...doc.querySelectorAll('lancamentos > lancamento')].map(el => ({
+    id: parseInt(el.getAttribute('id')) || Date.now(),
+    desc: el.querySelector('descricao')?.textContent || '',
+    val: parseFloat(el.querySelector('valor')?.textContent || '0'),
+    data: el.querySelector('data')?.textContent || '',
+    cat: el.querySelector('categoria')?.textContent || 'Outros'
+  }));
+  return { nome, lancamentos };
+}
+
+function gerarXML(dados) {
+  const hoje = new Date().toISOString().split('T')[0];
+  const lancamentosXml = dados.lancamentos.map(l => `
+    <lancamento id="${l.id}">
+      <descricao>${escXml(l.desc)}</descricao>
+      <valor>${l.val.toFixed(2)}</valor>
+      <data>${l.data}</data>
+      <categoria>${escXml(l.cat)}</categoria>
+    </lancamento>`).join('');
+
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<guia_ai>
+  <metadata>
+    <versao>1.0</versao>
+    <ultima_atualizacao>${hoje}</ultima_atualizacao>
+    <descricao>Base de dados do MVP Guia AI</descricao>
+  </metadata>
+  <empresa>
+    <nome>Guia AI</nome>
+    <sede>
+      <endereco>Porto Maravilha — Rio de Janeiro, RJ</endereco>
+      <latitude>-22.896684981946635</latitude>
+      <longitude>-43.12536388625122</longitude>
+    </sede>
+  </empresa>
+  <usuario>
+    <nome>${escXml(dados.nome)}</nome>
+    <perfil>filho</perfil>
+  </usuario>
+  <lancamentos>${lancamentosXml}
+  </lancamentos>
+</guia_ai>`;
+}
+
+function carregarDados() {
+  const xmlSalvo = localStorage.getItem(XML_KEY);
+  if (xmlSalvo) return parseXML(xmlSalvo);
+  return { nome: 'Familiar Responsável', lancamentos: [] };
+}
+
+function salvarDados(dados) {
+  const xml = gerarXML(dados);
+  localStorage.setItem(XML_KEY, xml);
+  document.getElementById('xml-status').textContent = `atualizado em ${new Date().toLocaleString('pt-BR')}`;
+  return xml;
+}
+
+async function carregarXMLInicial() {
+  if (localStorage.getItem(XML_KEY)) return;
+  try {
+    const resp = await fetch(XML_DEFAULT_URL);
+    if (resp.ok) {
+      const xml = await resp.text();
+      localStorage.setItem(XML_KEY, xml);
+    }
+  } catch (e) { /* offline ou file:// — usa dados vazios */ }
+}
+
+function exportarXML() {
+  const dados = carregarDados();
+  const xml = gerarXML(dados);
+  const blob = new Blob([xml], { type: 'application/xml;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `guia_ai_${new Date().toISOString().split('T')[0]}.xml`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function importarXML(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const dados = parseXML(e.target.result);
+      salvarDados(dados);
+      renderizar();
+      alert('XML importado com sucesso!');
+    } catch (err) {
+      alert('Erro ao importar XML: ' + err.message);
+    }
+  };
+  reader.readAsText(file);
+  event.target.value = '';
+}
+
+/* ============================================================
+   CRUD DE LANÇAMENTOS
+============================================================ */
+function adicionarLancamento() {
+  const desc = document.getElementById('descricao').value.trim();
+  const val  = parseFloat(document.getElementById('valor').value);
+  const data = document.getElementById('data').value;
+  const cat  = document.getElementById('categoria').value;
+  if (!desc || isNaN(val) || !data) { alert('Preencha todos os campos.'); return; }
+
+  const dados = carregarDados();
+  dados.lancamentos.unshift({ id: Date.now(), desc, val, data, cat });
+  salvarDados(dados);
+  document.getElementById('descricao').value = '';
+  document.getElementById('valor').value = '';
+  renderizar();
+}
+
+function excluir(id) {
+  const dados = carregarDados();
+  dados.lancamentos = dados.lancamentos.filter(l => l.id !== id);
+  salvarDados(dados);
+  renderizar();
+}
+
+function fmtData(iso) { const [a,m,d] = iso.split('-'); return `${d}/${m}/${a}`; }
+function fmtMoeda(v) { return v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); }
+
+function icone(cat) {
+  const mapa = {
+    'Golpe / Fraude': '🚨', 'Pix Suspeito': '📱', 'Compra Online Suspeita': '🛒',
+    'Saque Incomum': '🏧', 'Telefonema Golpe': '📞', 'Aposentadoria / Pensão': '✅', 'Gasto Regular': '🏠'
+  };
+  return mapa[cat] || '📋';
+}
+
+function renderizar() {
+  const dados = carregarDados();
+  const lista = dados.lancamentos;
+  document.getElementById('nome-usuario').textContent = dados.nome;
+
+  const receitas = lista.filter(l => l.val > 0);
+  const despesas = lista.filter(l => l.val < 0);
+  const totRec = receitas.reduce((s,l) => s + l.val, 0);
+  const totDesp = despesas.reduce((s,l) => s + l.val, 0);
+  const saldo = totRec + totDesp;
+
+  document.getElementById('total-receitas').textContent = fmtMoeda(totRec);
+  document.getElementById('total-despesas').textContent = fmtMoeda(Math.abs(totDesp));
+  document.getElementById('count-receitas').textContent = `${receitas.length} lançamento${receitas.length !== 1 ? 's' : ''}`;
+  document.getElementById('count-despesas').textContent = `${despesas.length} suspeita${despesas.length !== 1 ? 's' : ''}`;
+  document.getElementById('count-total').textContent = `${lista.length} registro${lista.length !== 1 ? 's' : ''}`;
+
+  const elSaldo = document.getElementById('saldo');
+  const elIcon = document.getElementById('saldo-icon');
+  elSaldo.textContent = fmtMoeda(saldo);
+  if (saldo > 0) { elSaldo.className = 'saldo-value color-green'; elIcon.textContent = '🛡️'; elIcon.style.background = 'var(--verde-bg)'; }
+  else if (saldo < 0) { elSaldo.className = 'saldo-value color-red'; elIcon.textContent = '🚨'; elIcon.style.background = 'var(--verm-bg)'; }
+  else { elSaldo.className = 'saldo-value color-ink'; elIcon.textContent = '⚖️'; elIcon.style.background = 'var(--bg)'; }
+
+  const container = document.getElementById('lista');
+  if (!lista.length) {
+    container.innerHTML = '<div class="empty"><span style="font-size:30px;display:block;margin-bottom:10px;">📋</span>Nenhuma movimentação.<br>Importe o XML ou registre acima.</div>';
+    return;
+  }
+  container.innerHTML = lista.map(l => {
+    const neg = l.val < 0;
+    return `<div class="item">
+      <div class="item-icon" style="background:${neg ? 'var(--verm-bg)' : 'var(--verde-bg)'};">${icone(l.cat)}</div>
+      <div class="item-body">
+        <div class="item-desc">${l.desc}</div>
+        <div class="item-meta">${fmtData(l.data)} · ${l.cat}</div>
+      </div>
+      <div class="item-right">
+        <div class="item-value" style="color:${neg ? 'var(--vermelho)' : 'var(--verde2)'};">${neg ? '' : '+'}${fmtMoeda(l.val)}</div>
+        <button class="btn-del" onclick="excluir(${l.id})">✕</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+/* ============================================================
+   MAPA — Adaptado do notebook Folium (Python → Leaflet.js)
+============================================================ */
+let mapaInstancia = null;
+function inicializarMapa() {
+  if (mapaInstancia) { mapaInstancia.invalidateSize(); return; }
+  const LAT = -22.896684981946635, LNG = -43.12536388625122;
+  mapaInstancia = L.map('mapa-inline').setView([LAT, LNG], 16);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; OpenStreetMap'
+  }).addTo(mapaInstancia);
+  L.marker([LAT, LNG]).addTo(mapaInstancia)
+    .bindPopup('<b>Guia AI</b><br><i>Hub de Inovação &amp; Proteção Financeira Sênior</i>')
+    .openPopup();
+}
+
+/* ============================================================
+   CHATBOT — Adaptado do notebook NLTK (regex patterns)
+   Treinado com 30+ intenções sobre o ecossistema Guia AI
+============================================================ */
+const CHAT_PATTERNS = [
+  // Saudações
+  { re: /^(oi|olá|ola|e aí|eai|hey|hello)\b|bom dia|boa tarde|boa noite/i, respostas: [
+    'Olá! Sou o assistente do Guia AI. Posso ajudar com golpes, Open Finance, alertas, boletos, LGPD e muito mais. O que deseja saber?',
+    'Oi! Bem-vindo ao Guia AI. Estou aqui para tirar dúvidas sobre a proteção financeira dos seus pais. Como posso ajudar?'
+  ]},
+  { re: /ajuda|help|menu|o que (você|voce) (sabe|faz)|comandos|tópicos|topicos/i, respostas: [
+    'Posso responder sobre:\n• Golpes (Pix, WhatsApp, consignado)\n• Open Finance e segurança\n• Alertas da IA e falsos positivos\n• Boletos e DDA\n• Cadastro e planos\n• LGPD e privacidade\n• Armazenamento XML\n• Sede e mapa\n\nÉ só perguntar!'
+  ]},
+
+  // Sobre o produto
+  { re: /o que é|oque é|o que e|quem (é|e) o? guia|guia ai é|sobre o (app|aplicativo)/i, respostas: [
+    'O Guia AI é uma plataforma de segurança financeira familiar. Monitoramos contas de idosos via Open Finance (somente leitura) para detectar transações atípicas e prevenir golpes antes que causem prejuízo.'
+  ]},
+  { re: /para quem (é|e)|público|publico alvo|quem usa|geração sanduíche|geracao sanduiche/i, respostas: [
+    'O Guia AI atende dois perfis: o filho/cuidador (Geração Sanduíche, 35–55 anos) que contrata e recebe alertas, e o idoso (60+) que usa uma interface simples e mantém sua autonomia financeira.'
+  ]},
+  { re: /como funciona|como (o app|o aplicativo) funciona|explica|me conte/i, respostas: [
+    'Fluxo resumido: 1) O idoso autoriza acesso via Open Finance. 2) A IA analisa transações em tempo real. 3) Se algo sair do padrão, o filho recebe alerta. 4) A família confirma se é legítimo ou fraude. 5) A IA aprende com cada feedback.'
+  ]},
+  { re: /como (cadastr|registr|começ|comec)|primeiro passo|como (usar|instal)/i, respostas: [
+    'Para começar: baixe o app, crie a conta do familiar responsável, convide o idoso para autorizar o Open Finance e configure os contatos de confiança. No MVP, você pode registrar movimentações manualmente no painel e exportar em XML.'
+  ]},
+
+  // Golpes específicos
+  { re: /golpe (do )?pix|pix golpe|transferência suspeita|transferencia suspeita/i, respostas: [
+    'O Golpe do Pix é uma das maiores ameaças à terceira idade. O Guia AI detecta Pix fora do horário habitual, valores atípicos e destinatários desconhecidos, alertando o filho em tempo real para confirmar com o idoso.'
+  ]},
+  { re: /whatsapp|telefone|ligação|ligacao|falso funcionário|falso funcionario|engenharia social/i, respostas: [
+    'Golpes por WhatsApp e telefone (falso funcionário do banco) são comuns. Orientamos o idoso a nunca compartilhar senhas. O Guia AI monitora se, após contato suspeito, houve movimentação financeira atípica na conta.'
+  ]},
+  { re: /consignado|empréstimo|emprestimo|cartão clonado|cartao clonado/i, respostas: [
+    'Empréstimos consignados indevidos e clonagem de cartão são fraudes frequentes contra idosos. Nossa IA identifica contratações ou compras fora do padrão de consumo e dispara alerta crítico para a família agir rapidamente.'
+  ]},
+  { re: /caiu em golpe|fui enganad|perdi dinheiro|prejuízo|prejuizo|o que fazer/i, respostas: [
+    'Se houve golpe: 1) Ligue imediatamente para o banco e bloqueie cartões/conta. 2) Registre boletim de ocorrência. 3) Notifique o Guia AI para classificar a transação como fraude. 4) Acompanhe o caso pelo painel familiar. Agir nas primeiras horas é crucial.'
+  ]},
+  { re: /boleto falso|fraude (de )?boleto/i, respostas: [
+    'Boletos falsos são enviados por e-mail ou WhatsApp com código de barras adulterado. O módulo DDA do Guia AI lista apenas boletos legítimos emitidos no CPF do idoso, ajudando a identificar cobranças fraudulentas.'
+  ]},
+  { re: /\bgolpes?\b|\bfraudes?\b|estelionato|tipos de golpe|sobre golpe/i, respostas: [
+    'Os golpes mais comuns contra idosos que o Guia AI monitora:\n\n• Golpe do Pix (transferências suspeitas)\n• Falso funcionário do banco (WhatsApp/telefone)\n• Empréstimo consignado indevido\n• Boleto falso\n• Cartão clonado\n\nPergunte sobre qualquer um deles para saber mais!'
+  ]},
+  { re: /\bpix\b/i, respostas: [
+    'O Pix é o alvo nº1 de golpes contra idosos. O Guia AI monitora Pix em horários incomuns, valores atípicos e destinatários desconhecidos, alertando o filho em tempo real. Digite "golpe do pix" para mais detalhes.'
+  ]},
+
+  // Open Finance e segurança
+  { re: /open finance|openfinance|api (do )?banco|conectar (a )?conta/i, respostas: [
+    'O Guia AI usa Open Finance regulamentado pelo Banco Central para ler saldos e extratos de até 3 contas simultâneas — sempre em modo Read-Only. O idoso autoriza e pode revogar o acesso a qualquer momento.'
+  ]},
+  { re: /seguro|confiável|confiavel|posso confiar|é seguro/i, respostas: [
+    'Sim! Operamos em modo de leitura estrita (Read-Only). Não temos acesso a senhas, não movemos dinheiro e não fazemos pagamentos. Toda conexão segue as normas do Banco Central e da LGPD.'
+  ]},
+  { re: /privacidade|lgpd|dados pessoais|consentimento|revogar|autorização|autorizacao/i, respostas: [
+    'A privacidade é prioridade. O idoso controla o consentimento na Central LGPD do app: autoriza, consulta quem acessa seus dados e pode revogar permissões a qualquer momento, sem burocracia.'
+  ]},
+  { re: /roubar|movimentar|transferir|pagar|sacar|mexer (no|com) (dinheiro|saldo)/i, respostas: [
+    'O Guia AI NÃO pode movimentar, transferir, pagar ou sacar dinheiro. Somos uma plataforma de monitoramento — apenas lemos dados via Open Finance para proteger, nunca para operar.'
+  ]},
+  { re: /banco central|bacen|regulament/i, respostas: [
+    'Toda integração do Guia AI segue o framework de Open Finance do Banco Central do Brasil, garantindo segurança, padronização das APIs e direitos do titular dos dados.'
+  ]},
+
+  // IA e alertas
+  { re: /inteligência artificial|inteligencia artificial|\bia\b|machine learning|algoritmo/i, respostas: [
+    'Nossa engine de IA usa árvores de decisão treinadas para o contexto brasileiro: Pix fora de horário, transferências suspeitas, variação repentina de gastos e padrões de fraude contra idosos. Ela aprende com cada confirmação da família.'
+  ]},
+  { re: /alerta|notifica|como avisa|avis(o|a)|push/i, respostas: [
+    'Quando a IA detecta anomalia, gera alerta crítico e envia notificação push ao app do filho/cuidador. Ele analisa os detalhes, entra em contato com o idoso e confirma se a transação é legítima ou fraude.'
+  ]},
+  { re: /falso positivo|erro (da )?ia|alerta errado|não foi fraude|nao foi fraude/i, respostas: [
+    'Falsos positivos acontecem (meta: menos de 10%). Se o gasto for legítimo, marque como "falso positivo" no app. A IA usa esse feedback para refinar análises futuras e reduzir alarmes desnecessários.'
+  ]},
+  { re: /madrugada|horário|horario|noite|fora do padrão|fora do padrao|atípic|atipic/i, respostas: [
+    'Transações na madrugada ou em horários incomuns para o perfil do idoso são sinais de alerta. A IA compara valor, horário, frequência e histórico de consumo para calcular o score de risco (0 a 100).'
+  ]},
+  { re: /quantas contas|limite de conta|várias contas|varias contas/i, respostas: [
+    'No MVP, o Guia AI consolida saldos e extratos de até 3 contas bancárias simultâneas por idoso, unificando a visão financeira para a família em um único painel.'
+  ]},
+
+  // Boletos e DDA
+  { re: /boleto|dda|débito direto|debito direto|contas do mês|contas do mes|vencimento/i, respostas: [
+    'O módulo DDA lista automaticamente todos os boletos emitidos no CPF do idoso. Centraliza vencimentos, avisa a família sobre contas próximas do prazo e ajuda a evitar esquecimentos ou pagamento de boletos falsos.'
+  ]},
+
+  // Interfaces e acessibilidade
+  { re: /idoso|terceira idade|meu pai|minha mãe|minha mae|meus pais|avó|avo|sênior|senior/i, respostas: [
+    'A interface do idoso foi pensada com letras grandes, fluxo linear (uma ação por tela), alto contraste e comandos de voz. O objetivo é proteger sem parecer invasivo, preservando a dignidade e autonomia do familiar.'
+  ]},
+  { re: /filho|filha|cuidador|familiar|painel (do )?filho|visão (do )?filho/i, respostas: [
+    'O painel do filho é completo: alertas em tempo real, relatórios consolidados, histórico de transações e gestão de contatos de confiança. Você só é notificado quando algo realmente atípico acontece.'
+  ]},
+  { re: /acessibilidade|letra grande|voz|comando de voz|wcag|baixa visão|baixa visao/i, respostas: [
+    'Seguimos práticas W3C/WCAG: tipografia ampliada e escalável, alto contraste automático, cards grandes e assistente de voz para leitura de alertas. Exemplo: "Guia, meu filho recebeu o alerta do boleto?"'
+  ]},
+
+  // Planos e negócio
+  { re: /preço|preco|quanto custa|valor|plano|assinatura|mensalidade|custo/i, respostas: [
+    'O modelo é assinatura mensal contratada pelo filho/cuidador (Geração Sanduíche). O idoso usa gratuitamente como beneficiário. Planos variam conforme número de contas monitoradas e recursos avançados. Consulte nosso site para valores atualizados.'
+  ]},
+  { re: /carefull|concorr|diferencial|por que (escolher|usar)|vantagem/i, respostas: [
+    'Diferenciais do Guia AI: foco no mercado brasileiro (golpes via Pix e consignado), Open Finance do BACEN, dupla interface (filho + idoso), IA tropicalizada e modelo inspirado na Carefull (EUA), líder global em Financial Caregiving.'
+  ]},
+
+  // Dados e XML
+  { re: /xml|exportar|importar|backup|armazenamento|salvar dados/i, respostas: [
+    'Os dados do MVP são armazenados em formato XML. No painel principal, use "Exportar .XML" para backup e "Importar .XML" para restaurar ou sincronizar. O arquivo padrão fica em data/dados_guia_ai.xml.'
+  ]},
+  { re: /csv|excel|planilha|relatório|relatorio/i, respostas: [
+    'Além do XML, você pode exportar relatórios em CSV compatíveis com Excel diretamente pelo painel. Ideal para análises familiares ou registro de ocorrências.'
+  ]},
+
+  // Sede e localização
+  { re: /sede|endereço|endereco|mapa|onde fica|localiza|porto maravilha|rio de janeiro/i, respostas: [
+    'Nossa sede estratégica fica no Porto Maravilha, Rio de Janeiro — RJ (coordenadas: -22.8967, -43.1254). Acesse a aba "Sede" para ver o mapa interativo gerado com Folium/Leaflet.'
+  ]},
+
+  // Suporte
+  { re: /contato|falar com (humano|pessoa|atendente)|suporte|email|e-mail|telefone/i, respostas: [
+    'Para suporte humano: envie e-mail para suporte@guiaai.com.br ou acesse @useguia.ai nas redes sociais. Este assistente virtual resolve as dúvidas mais frequentes 24h por dia.'
+  ]},
+  { re: /não entendi|nao entendi|repete|pode repetir|explica de novo/i, respostas: [
+    'Claro! Reformule sua pergunta ou digite "ajuda" para ver todos os temas que domino: golpes, Open Finance, alertas, boletos, LGPD, cadastro e mais.'
+  ]},
+
+  // Despedidas
+  { re: /obrigad|vlw|valeu|agradec|tchau|até logo|ate logo|falou|flw/i, respostas: [
+    'O Guia AI agradece seu contato. Proteja quem você ama! 🛡️',
+    'Até logo! Se precisar de ajuda com a segurança financeira dos seus pais, estou aqui.',
+    'Por nada! Conte conosco para manter sua família financeiramente segura.'
+  ]}
+];
+
+function pickResposta(arr) {
+  return arr[Math.floor(Math.random() * arr.length)];
+}
+
+function normalizarTexto(texto) {
+  return texto.toLowerCase().trim()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^\w\sáàâãéèêíìîóòôõúùûç]/gi, ' ');
+}
+
+// Fallback por palavra-chave isolada (ex: "golpes", "pix", "boleto")
+const CHAT_PALAVRAS = {
+  golpe: 'golpes', golpes: 'golpes', fraude: 'golpes', fraudes: 'golpes',
+  pix: 'pix', openfinance: 'openfinance', open: 'openfinance', finance: 'openfinance',
+  seguro: 'seguro', seguranca: 'seguro',
+  alerta: 'alerta', alertas: 'alerta', notificacao: 'alerta',
+  boleto: 'boleto', boletos: 'boleto', dda: 'boleto',
+  lgpd: 'lgpd', privacidade: 'lgpd',
+  xml: 'xml', cadastro: 'cadastro', plano: 'plano', planos: 'plano',
+  preco: 'plano', idoso: 'idoso', idosos: 'idoso', mapa: 'mapa', sede: 'mapa',
+  ia: 'ia', ajuda: 'ajuda'
+};
+
+const CHAT_RESPOSTA_PALAVRA = {
+  golpes: 'Os golpes mais comuns que monitoramos: Golpe do Pix, falso funcionário do banco, consignado indevido, boleto falso e cartão clonado. Sobre qual quer saber mais?',
+  pix: 'O Pix é o principal vetor de golpes contra idosos. Monitoramos horários, valores e destinatários suspeitos. Pergunte "golpe do pix" para detalhes.',
+  openfinance: 'O Open Finance permite ler saldos e extratos em modo somente leitura, com autorização do idoso. Pergunte "é seguro" para saber mais.',
+  seguro: 'Sim, é seguro! Modo Read-Only, sem senhas e sem movimentar dinheiro. Regulado pelo Banco Central e LGPD.',
+  alerta: 'Alertas são enviados ao filho quando a IA detecta transação atípica. Pergunte "falso positivo" para saber como refinar os alertas.',
+  boleto: 'O módulo DDA centraliza boletos do CPF do idoso e ajuda a evitar pagamento de boletos falsos.',
+  lgpd: 'O idoso controla consentimento e pode revogar acessos na Central LGPD do app a qualquer momento.',
+  xml: 'Dados armazenados em XML. Use Exportar/Importar .XML no painel principal.',
+  cadastro: 'Crie conta do familiar, convide o idoso para autorizar Open Finance e configure contatos de confiança.',
+  plano: 'Assinatura mensal contratada pelo filho. O idoso usa gratuitamente. Pergunte "quanto custa" para valores.',
+  idoso: 'Interface simples para idosos: letras grandes, alto contraste e comandos de voz.',
+  mapa: 'Sede no Porto Maravilha, Rio de Janeiro. Acesse a aba "Sede" para ver o mapa.',
+  ia: 'Nossa IA usa árvores de decisão para detectar Pix suspeito, gastos atípicos e padrões de fraude no Brasil.',
+  ajuda: 'Posso responder sobre: golpes, Pix, Open Finance, alertas, boletos, LGPD, cadastro, planos, XML e sede.'
+};
+
+function responderChat(texto) {
+  const tOriginal = texto.toLowerCase().trim();
+  const t = normalizarTexto(texto);
+
+  if (['sair', 'tchau', 'encerrar', 'quit', 'exit'].includes(tOriginal)) {
+    return 'Sessão finalizada. Cuide bem das suas finanças familiares! 🛡️';
+  }
+
+  for (const p of CHAT_PATTERNS) {
+    if (p.re.test(tOriginal) || p.re.test(t)) {
+      return pickResposta(p.respostas);
+    }
+  }
+
+  // Palavra única ou frase curta: busca por palavras-chave
+  const palavras = t.split(/\s+/).filter(Boolean);
+  for (const palavra of palavras) {
+    const chave = CHAT_PALAVRAS[palavra];
+    if (chave && CHAT_RESPOSTA_PALAVRA[chave]) {
+      return CHAT_RESPOSTA_PALAVRA[chave];
+    }
+  }
+  if (palavras.length === 1 && CHAT_RESPOSTA_PALAVRA[palavras[0]]) {
+    return CHAT_RESPOSTA_PALAVRA[palavras[0]];
+  }
+
+  return pickResposta([
+    'Não tenho certeza sobre isso ainda. Tente perguntar de outra forma ou digite "ajuda" para ver os temas disponíveis.',
+    'Hmm, não reconheci essa dúvida. Posso ajudar com: golpes, Pix, Open Finance, alertas, boletos, LGPD, cadastro ou planos.',
+    'Ainda estou aprendendo sobre esse assunto. Experimente: "golpes", "Como funciona?", "É seguro?" ou "Quanto custa?".'
+  ]);
+}
+
+function addMsg(container, texto, tipo) {
+  const div = document.createElement('div');
+  div.className = 'chat-msg ' + tipo;
+  div.textContent = texto;
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+}
+
+function enviarChat() {
+  const input = document.getElementById('chat-input');
+  const msgs = document.getElementById('chat-messages');
+  const texto = input.value.trim();
+  if (!texto) return;
+  addMsg(msgs, texto, 'user');
+  input.value = '';
+  setTimeout(() => addMsg(msgs, responderChat(texto), 'bot'), 400);
+}
+
+function enviarChatEmbed() {
+  const input = document.getElementById('chat-input-embed');
+  const msgs = document.getElementById('chat-messages-embed');
+  const texto = input.value.trim();
+  if (!texto) return;
+  addMsg(msgs, texto, 'user');
+  input.value = '';
+  setTimeout(() => addMsg(msgs, responderChat(texto), 'bot'), 400);
+}
+
+function toggleChat() {
+  document.getElementById('chat-panel').classList.toggle('open');
+}
+
+function iniciarChatbots() {
+  const saudacao = 'Olá! Sou o assistente virtual do Guia AI 🛡️\n\nEstou treinado para responder sobre golpes, Open Finance, alertas da IA, boletos, LGPD, cadastro e mais.\n\nDigite "ajuda" para ver todos os temas ou faça sua pergunta!';
+  addMsg(document.getElementById('chat-messages'), saudacao, 'bot');
+  addMsg(document.getElementById('chat-messages-embed'), saudacao, 'bot');
+}
+
+/* ============================================================
+   INICIALIZAÇÃO
+============================================================ */
+document.addEventListener('DOMContentLoaded', async () => {
+  document.getElementById('data').value = new Date().toISOString().split('T')[0];
+  await carregarXMLInicial();
+  salvarDados(carregarDados());
+  renderizar();
+  iniciarChatbots();
+});
+
+</script>
+</body>
+</html>
